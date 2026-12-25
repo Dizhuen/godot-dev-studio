@@ -1,6 +1,11 @@
 # Godot Dev Studio (`Godot 4.8-stable`)
 
-Универсальное, готовое к продакшену окружение для разработки игр любого жанра (2D, 3D, Pixel Art, RPG, Platformer, FPS, Mobile, Desktop, Web) на базе **самой последней стабильной версии Godot 4.8-stable** с полной оффлайн-документацией движка, мультиагентными инструкциями (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`), библиотекой из **53 скиллов** и автоматизированным CI/CD.
+Универсальный **шаблон репозитория (Template Repository)** для разработки игр любого жанра (2D, 3D, Pixel Art, RPG, Platformer, FPS, Mobile, Desktop, Web) на базе **Godot 4.8-stable** с полной оффлайн-документацией движка, мультиагентными инструкциями (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`), библиотекой из **53 скиллов** и автоматизированным CI/CD.
+
+## Запуск новой игры из шаблона
+
+1. Нажмите **Use this template → Create a new repository** на GitHub (или выполните `gh repo create <owner>/<game-name> --template Dizhuen/godot-dev-studio --clone`).
+2. Откройте созданный репозиторий в вашем AI-агенте и отправьте готовый поэтапный промпт из [`docs/START_NEW_GAME.md`](docs/START_NEW_GAME.md) — он закрепляет фазовый цикл (`Фаза 0 Интервью → Фаза 1 GDD → Фаза 2 План → Фаза 3 Итеративная разработка`), обязательное чтение скиллов/документации и точки вашего утверждения.
 
 ## Что внутри
 
@@ -28,7 +33,7 @@
 - **Стартовые шаблоны жанров (`templates/`)**: `2d_platformer/`, `2d_topdown/`, `3d_first_person/`, `ui_incremental/`.
 - **Тесты, бенчмарк и CI (`godot/tests/`, `.github/workflows/ci.yml`)**: статический валидатор проекта и всех 53 скиллов (`tools/check_project.py`), сценовые headless юнит-тесты (`res://tests/test_runner.tscn`), Software-GL бенчмарк (`res://tests/benchmark_runner.tscn`), пресеты экспорта (`Linux`, `Web`, `Windows Desktop`, `Android`) и автосборка Linux + Web в GitHub Actions.
 
-## Быстрый старт
+## Быстрый старт (локально)
 
 ```bash
 # 1. Скачать официальный Godot 4.8-stable (Linux x86_64)
