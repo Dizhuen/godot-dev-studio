@@ -14,6 +14,7 @@ jobs:
   validate-and-test:
     name: Static Checks, Headless Tests & Software-GL Benchmark
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -37,11 +38,11 @@ jobs:
 
       - name: Headless project import & script parse verification
         run: |
-          .godot-bin/godot --headless --path godot --import --quit
+          timeout 120 .godot-bin/godot --headless --path godot --import --quit
 
       - name: Run headless unit tests
         run: |
-          .godot-bin/godot --headless --path godot --script res://tests/run_tests.gd
+          timeout 120 .godot-bin/godot --headless --path godot res://tests/test_runner.tscn
 
       - name: Install Xvfb & Mesa software OpenGL for rendering smoke benchmark
         run: |
@@ -50,13 +51,14 @@ jobs:
 
       - name: Run Software-GL rendering benchmark
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-            .godot-bin/godot --path godot --rendering-driver opengl3 --script res://tests/run_benchmark.gd
+          timeout 120 env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+            .godot-bin/godot --path godot --rendering-driver opengl3 res://tests/benchmark_runner.tscn
 
   export-builds:
     name: Multi-Platform Export (Linux & Web)
     needs: validate-and-test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -80,18 +82,18 @@ jobs:
 
       - name: Import project resources
         run: |
-          .godot-bin/godot --headless --path godot --import --quit
+          timeout 120 .godot-bin/godot --headless --path godot --import --quit
 
       - name: Export Linux x86_64 build
         run: |
           mkdir -p build/linux
-          .godot-bin/godot --headless --path godot --export-release "Linux" ../build/linux/godot-dev-studio.x86_64
+          timeout 180 .godot-bin/godot --headless --path godot --export-release "Linux" ../build/linux/godot-dev-studio.x86_64
           ls -lh build/linux/
 
       - name: Export Web HTML5 build
         run: |
           mkdir -p build/web
-          .godot-bin/godot --headless --path godot --export-release "Web" ../build/web/index.html
+          timeout 180 .godot-bin/godot --headless --path godot --export-release "Web" ../build/web/index.html
           ls -lh build/web/
 
       - name: Upload Linux build artifact

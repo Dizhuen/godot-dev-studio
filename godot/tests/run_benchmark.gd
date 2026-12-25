@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## Frame-time & telemetry benchmark runner (works under Xvfb + Mesa llvmpipe or GPU).
-## Run: xvfb-run -a godot --path godot --script res://tests/run_benchmark.gd
+## Run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path godot --rendering-driver opengl3 res://tests/benchmark_runner.tscn
 
 const WARMUP_FRAMES: int = 15
 const MEASURE_FRAMES: int = 60
@@ -8,21 +8,23 @@ const MEASURE_FRAMES: int = 60
 var _frame_idx: int = 0
 var _frame_times_ms: Array[float] = []
 var _last_usec: int = 0
-var _scene: Node
+var _done: bool = false
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	var packed: PackedScene = load("res://src/scenes/main.tscn")
 	if packed == null:
 		printerr("Benchmark FAILED: unable to load res://src/scenes/main.tscn")
-		quit(1)
+		get_tree().quit(1)
 		return
-	_scene = packed.instantiate()
-	root.add_child(_scene)
+	var scene_inst: Node = packed.instantiate()
+	add_child(scene_inst)
 	_last_usec = Time.get_ticks_usec()
 
 
-func _process(_delta: float) -> bool:
+func _process(_delta: float) -> void:
+	if _done:
+		return
 	var now: int = Time.get_ticks_usec()
 	var dt_ms: float = float(now - _last_usec) / 1000.0
 	_last_usec = now
@@ -32,9 +34,8 @@ func _process(_delta: float) -> bool:
 		_frame_times_ms.append(dt_ms)
 
 	if _frame_times_ms.size() >= MEASURE_FRAMES:
+		_done = true
 		_report_and_quit()
-		return true
-	return false
 
 
 func _report_and_quit() -> void:
@@ -62,4 +63,4 @@ func _report_and_quit() -> void:
 		"renderer": RenderingServer.get_current_rendering_method(),
 	}
 	print("BENCHMARK_JSON: %s" % JSON.stringify(result))
-	quit(0)
+	get_tree().quit(0)

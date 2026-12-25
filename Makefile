@@ -16,11 +16,11 @@ check:
 
 test:
 	@$(GODOT) --headless --path godot --import --quit
-	@$(GODOT) --headless --path godot --script res://tests/run_tests.gd
+	@$(GODOT) --headless --path godot res://tests/test_runner.tscn
 
 bench:
 	@LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
-		$(GODOT) --path godot --rendering-driver opengl3 --script res://tests/run_benchmark.gd
+		$(GODOT) --path godot --rendering-driver opengl3 res://tests/benchmark_runner.tscn
 
 docs-index:
 	@python3 tools/docs_search.py --build-index
