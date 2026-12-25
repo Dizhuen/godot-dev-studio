@@ -31,21 +31,45 @@ def _require_blender_studio() -> Path:
     return BLENDER_STUDIO_DIR
 
 
+def _find_blender_bin(studio: Path) -> str:
+    env_bin = os.environ.get("BLENDER_BIN")
+    if env_bin and Path(env_bin).is_file():
+        return env_bin
+    local_root = studio / ".blender"
+    if local_root.is_dir():
+        for cand in sorted(local_root.glob("*/blender"), reverse=True):
+            if cand.is_file() and os.access(cand, os.X_OK):
+                return str(cand)
+    which_bin = shutil.which("blender")
+    if which_bin:
+        return which_bin
+    raise FileNotFoundError(
+        f"Blender binary not found under {local_root}. Run 'make setup-blender' first."
+    )
+
+
 def _run_in_blender_studio(script: Path, blend: Path | None = None, extra_args: list[str] | None = None) -> int:
     studio = _require_blender_studio()
-    runner = studio / "tools" / "run_blender.py"
-    cmd = [sys.executable, str(runner), str(script)]
+    blender_bin = _find_blender_bin(studio)
+
+    # Inject .blender-studio onto sys.path before -P (Blender ignores PYTHONPATH by default)
+    bootstrap_expr = f"import sys; sys.path.insert(0, {str(studio)!r})"
+    cmd = [
+        blender_bin,
+        "--background",
+        "--factory-startup",
+        "--disable-autoexec",
+        "--python-exit-code",
+        "1",
+    ]
     if blend is not None:
-        cmd.extend(["--blend", str(blend)])
+        cmd.append(str(blend.resolve()))
+    cmd.extend(["--python-expr", bootstrap_expr, "-P", str(script.resolve())])
     if extra_args:
         cmd.append("--")
         cmd.extend(extra_args)
 
-    env = os.environ.copy()
-    existing_pp = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = f"{studio}{os.pathsep}{existing_pp}" if existing_pp else str(studio)
-
-    proc = subprocess.run(cmd, cwd=str(studio), env=env)
+    proc = subprocess.run(cmd, cwd=str(studio))
     return proc.returncode
 
 
@@ -67,7 +91,6 @@ def cmd_init(args: argparse.Namespace) -> int:
     target_dir.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(template_dir, target_dir)
 
-    # Update spec.json asset name to match slug
     spec_path = target_dir / "spec.json"
     if spec_path.is_file():
         spec = json.loads(spec_path.read_text(encoding="utf-8"))
