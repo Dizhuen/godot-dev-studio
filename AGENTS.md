@@ -8,7 +8,8 @@ Single source of truth for AI agents working in this repository. Keep instructio
 - **Autoloads (`godot/src/autoload/`):** `EventBus`, `SettingsManager`, `SaveManager`, `AudioManager` (8-channel pooled SFX + crossfade music on `Master`/`Music`/`SFX`/`UI`), `SceneManager` (fade overlay).
 - **Core classes (`godot/src/core/`):** `State`, `StateMachine`, `ObjectPool`.
 - **Templates (`templates/`):** `2d_platformer`, `2d_topdown`, `3d_first_person`, `ui_incremental`.
-- **Skill library (`.agents/skills/`):** 53 skills total — `router`, 5 custom `studio-*` skills, and 47 vendored Apache-2.0 skills from `gamedev-skills/awesome-gamedev-agent-skills` (`16` Godot 4.8, `16` discipline, `9` genre, `6` workflow).
+- **3D Asset Bridge (Blender 5.3.1):** `tools/setup_blender_studio.sh` + `tools/asset_pipeline.py` connect directly to `Dizhuen/blender-dev-studio` (cloned into gitignored `.blender-studio/`) so the agent can plan, generate, visually inspect (`contact_sheet.png` + `mesh_audit.json`), refine, and import verified `.glb` models into `godot/assets/models/<slug>/<slug>.glb`.
+- **Skill library (`.agents/skills/`):** 54 skills total — `router`, 6 custom `studio-*` skills, and 47 vendored Apache-2.0 skills from `gamedev-skills/awesome-gamedev-agent-skills` (`16` Godot 4.8, `16` discipline, `9` genre, `6` workflow).
 
 ## Essential Commands
 ```bash
@@ -30,6 +31,13 @@ python3 tools/check_project.py
 # Visual/software-GL benchmark (CI equivalent)
 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
   .godot-bin/godot --path godot --rendering-driver opengl3 res://tests/benchmark_runner.tscn
+
+# Autonomous 3D asset production via Dizhuen/blender-dev-studio (Blender 5.3.1)
+make setup-blender
+python3 tools/asset_pipeline.py init --slug <slug> --template hard_surface_prop
+python3 tools/asset_pipeline.py build --slug <slug>
+python3 tools/asset_pipeline.py inspect --slug <slug>
+python3 tools/asset_pipeline.py import-godot --slug <slug>
 ```
 
 ## Skill Routing
@@ -40,6 +48,7 @@ Start at **`.agents/skills/router/SKILL.md`** to pick from the 47 vendored skill
 | `.agents/skills/router/SKILL.md` | Selecting the minimal Godot 4.8 skill stack (2–4 leaf skills max) for any task |
 | `.agents/skills/studio-game-design/SKILL.md` | Pre-production GDD, `<= 3` falsifiable pillars, 3-tier loop, MDA, TTK/DPS/economy math, onboarding, exploit checks |
 | `.agents/skills/studio-game-planning/SKILL.md` | Risk-first milestones (`M0 -> M4`), Risk Score matrix, strict Cut List, `<= 4`-file atomic tasks, DoD gates |
+| `.agents/skills/studio-3d-asset-pipeline/SKILL.md` | Planning 3D models from GDD, running Blender 5.3.1 Generate → Inspect → Refine loop via `Dizhuen/blender-dev-studio`, and importing verified `.glb` models into Godot 4.8 |
 | `.agents/skills/studio-godot-quality/SKILL.md` | Writing/reviewing GDScript, scene-based headless tests, benchmarks, `ObjectPool`, zero-GC `*_into()` physics queries |
 | `.agents/skills/studio-game-feel/SKILL.md` | Godot 4.8-native polish (`Trail3D`, `INTERPOLATION_MAKIMA`, `Control.offset_transform_*`, `AudioManager` pool, `trauma^2` shake, accessibility) |
 | `.agents/skills/studio-critic-review/SKILL.md` | Adversarial multi-lens audit (Design, UX, Godot 4.8, Perf/QA), P0/P1/P2 rubric, softlock/aspect/input checklists, fix-and-reverify loop |
@@ -59,8 +68,9 @@ Start at **`.agents/skills/router/SKILL.md`** to pick from the 47 vendored skill
 1. **Static check:** `python3 tools/check_project.py` exits `0`.
 2. **Docs check (if touching `tools/docs_search.py` or `docs/`):** `python3 tools/docs_search.py --self-test` exits `0`.
 3. **Headless import & unit tests:** `--import --quit` and `res://tests/test_runner.tscn` exit `0` with zero `SCRIPT ERROR` / `ERROR:` lines.
-4. **Benchmark (when changing hot loops, pooling, physics, or VFX):** Run `benchmark_runner.tscn` and confirm no frame-time or RAM regression.
-5. **CI parity:** Do not break GitHub Actions export targets (**Linux x86_64** + **Web HTML5**).
+4. **3D assets (when generating models via Blender):** `mesh_audit.json` has `overall_status == "PASS"`, `contact_sheet.png` was visually inspected, and `asset_pipeline.py import-godot` exited `0`.
+5. **Benchmark (when changing hot loops, pooling, physics, or VFX):** Run `benchmark_runner.tscn` and confirm no frame-time or RAM regression.
+6. **CI parity:** Do not break GitHub Actions export targets (**Linux x86_64** + **Web HTML5**).
 
 ## NEVER Do
 - **NEVER** run autoload-dependent tests with `godot --headless --script ...` extending `SceneTree`; autoloads will not load. Always run `res://tests/test_runner.tscn`.
@@ -68,6 +78,7 @@ Start at **`.agents/skills/router/SKILL.md`** to pick from the 47 vendored skill
 - **NEVER** invent Godot 4.8 APIs, signals, or `res://` paths without checking `tools/docs_search.py` or the filesystem.
 - **NEVER** spawn transient `AudioStreamPlayer` nodes directly instead of using `AudioManager`'s 8-channel pool.
 - **NEVER** instantiate/free high-frequency projectiles or VFX inside `_physics_process()` when `ObjectPool` applies.
+- **NEVER** import an uninspected or `FAIL`-audited 3D model into `godot/assets/models/`, or place raw `.blend` files inside `godot/`.
 - **NEVER** trust Godot's headless exit code `0` alone — always inspect stdout/stderr for `ERROR:` / `SCRIPT ERROR:`.
 - **NEVER** duplicate rules in `CLAUDE.md`, `GEMINI.md`, or `.github/copilot-instructions.md` — edit `AGENTS.md` only.
 - **NEVER** edit vendored files under `docs/godot-4.8/` or Apache-2.0 skills under `.agents/skills/` for repo-specific overrides — put repo rules in `studio-*` skills.

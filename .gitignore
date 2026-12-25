@@ -5,6 +5,8 @@ godot/.godot/
 
 # Exported builds & local engine binaries
 .godot-bin/
+.blender-studio/
+assets_src/3d/*/out/
 build/
 dist/
 *.apk

@@ -23,6 +23,7 @@ jobs:
         run: |
           python3 tools/check_project.py
           python3 tools/docs_search.py --self-test
+          python3 -m py_compile tools/asset_pipeline.py
 
       - name: Cache Godot 4.8-stable binary
         id: cache-godot
@@ -53,6 +54,44 @@ jobs:
         run: |
           timeout 120 env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
             .godot-bin/godot --path godot --rendering-driver opengl3 res://tests/benchmark_runner.tscn
+
+  blender-godot-bridge:
+    name: 3D Asset Bridge Smoke (Blender 5.3.1 -> Godot 4.8 GLB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot 4.8-stable binary
+        uses: actions/cache@v4
+        with:
+          path: .godot-bin
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Setup Godot 4.8-stable
+        run: |
+          chmod +x tools/setup_godot.sh
+          ./tools/setup_godot.sh
+
+      - name: Cache Blender 5.3.1 binary inside .blender-studio
+        uses: actions/cache@v4
+        with:
+          path: .blender-studio/.blender/5.3.1
+          key: blender-studio-5.3.1-linux-x64-v1
+
+      - name: Bootstrap Dizhuen/blender-dev-studio bridge
+        run: |
+          chmod +x tools/setup_blender_studio.sh
+          ./tools/setup_blender_studio.sh
+
+      - name: Run end-to-end 3D asset loop (init -> build -> inspect -> import-godot)
+        run: |
+          python3 tools/asset_pipeline.py init --slug ci_smoke_crate --template hard_surface_prop
+          timeout 120 python3 tools/asset_pipeline.py build --slug ci_smoke_crate
+          timeout 180 python3 tools/asset_pipeline.py inspect --slug ci_smoke_crate --tile-size 256 --samples 8 --hero-samples 12 --require-pass
+          timeout 120 python3 tools/asset_pipeline.py import-godot --slug ci_smoke_crate
+          python3 tools/asset_pipeline.py status
 
   export-builds:
     name: Multi-Platform Export (Linux & Web)

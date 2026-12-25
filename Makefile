@@ -1,6 +1,8 @@
 GODOT ?= .godot-bin/godot
+SLUG ?= my_prop
+TEMPLATE ?= hard_surface_prop
 
-.PHONY: setup setup-templates check test bench docs-index docs-search export-linux export-web
+.PHONY: setup setup-templates setup-blender check test bench docs-index docs-search export-linux export-web asset-init asset-build asset-inspect asset-import asset-status
 
 setup:
 	@chmod +x tools/setup_godot.sh
@@ -9,6 +11,10 @@ setup:
 setup-templates:
 	@chmod +x tools/setup_godot.sh
 	@INSTALL_TEMPLATES=1 ./tools/setup_godot.sh
+
+setup-blender:
+	@chmod +x tools/setup_blender_studio.sh
+	@./tools/setup_blender_studio.sh
 
 check:
 	@python3 tools/check_project.py
@@ -27,6 +33,21 @@ docs-index:
 
 docs-search:
 	@python3 tools/docs_search.py search "$(Q)"
+
+asset-init:
+	@python3 tools/asset_pipeline.py init --slug "$(SLUG)" --template "$(TEMPLATE)"
+
+asset-build:
+	@python3 tools/asset_pipeline.py build --slug "$(SLUG)"
+
+asset-inspect:
+	@python3 tools/asset_pipeline.py inspect --slug "$(SLUG)"
+
+asset-import:
+	@python3 tools/asset_pipeline.py import-godot --slug "$(SLUG)"
+
+asset-status:
+	@python3 tools/asset_pipeline.py status
 
 export-linux:
 	@mkdir -p build/linux
