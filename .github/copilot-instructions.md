@@ -1,0 +1,1 @@
+Follow `AGENTS.md` at the repository root as the single source of truth for commands, Godot 4.8 invariants, offline docs lookup (`tools/docs_search.py`), skill routing (`.agents/skills/router/SKILL.md` and `.agents/skills/studio-*/SKILL.md`), and verification gates. Do not duplicate or override rules here.
