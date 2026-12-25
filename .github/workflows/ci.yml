@@ -1,0 +1,109 @@
+name: Godot 4.8 CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8-stable"
+
+jobs:
+  validate-and-test:
+    name: Static Checks, Headless Tests & Software-GL Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run static project & docs integrity checks
+        run: |
+          python3 tools/check_project.py
+          python3 tools/docs_search.py --self-test
+
+      - name: Cache Godot 4.8-stable binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: .godot-bin
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Setup Godot 4.8-stable
+        run: |
+          chmod +x tools/setup_godot.sh
+          ./tools/setup_godot.sh
+
+      - name: Headless project import & script parse verification
+        run: |
+          .godot-bin/godot --headless --path godot --import --quit
+
+      - name: Run headless unit tests
+        run: |
+          .godot-bin/godot --headless --path godot --script res://tests/run_tests.gd
+
+      - name: Install Xvfb & Mesa software OpenGL for rendering smoke benchmark
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 mesa-utils
+
+      - name: Run Software-GL rendering benchmark
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" \
+            .godot-bin/godot --path godot --rendering-driver opengl3 --script res://tests/run_benchmark.gd
+
+  export-builds:
+    name: Multi-Platform Export (Linux & Web)
+    needs: validate-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot 4.8-stable binary
+        uses: actions/cache@v4
+        with:
+          path: .godot-bin
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Cache Godot 4.8-stable export templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-export-templates
+
+      - name: Setup Godot 4.8-stable + export templates
+        run: |
+          chmod +x tools/setup_godot.sh
+          INSTALL_TEMPLATES=1 ./tools/setup_godot.sh
+
+      - name: Import project resources
+        run: |
+          .godot-bin/godot --headless --path godot --import --quit
+
+      - name: Export Linux x86_64 build
+        run: |
+          mkdir -p build/linux
+          .godot-bin/godot --headless --path godot --export-release "Linux" ../build/linux/godot-dev-studio.x86_64
+          ls -lh build/linux/
+
+      - name: Export Web HTML5 build
+        run: |
+          mkdir -p build/web
+          .godot-bin/godot --headless --path godot --export-release "Web" ../build/web/index.html
+          ls -lh build/web/
+
+      - name: Upload Linux build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-dev-studio-linux-x86_64
+          path: build/linux/
+          retention-days: 14
+
+      - name: Upload Web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-dev-studio-web-html5
+          path: build/web/
+          retention-days: 14

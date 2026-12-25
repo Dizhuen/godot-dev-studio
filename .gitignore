@@ -1,0 +1,30 @@
+# Godot 4+ specific ignores
+.godot/
+godot/.godot/
+*.translation
+
+# Exported builds & local engine binaries
+.godot-bin/
+build/
+dist/
+*.apk
+*.aab
+*.pck
+*.wasm
+*.exe
+
+# Imported/generated local caches
+.import/
+export.cfg
+export_credentials.cfg
+
+# Python / OS / IDE
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.tmp
